@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from .claims import extract_claims
 from .shop import Shop
 
 
@@ -73,14 +74,13 @@ def run_scripted(
     role: str,
     actions: list[tuple[str, dict[str, Any]]],
     reply: str,
-    claims: list[str],
 ) -> RunResult:
     """Run pre-scripted tool calls, like a recorded agent trajectory.
 
     This is not an LLM client. It keeps the demo deterministic: the test
     harness can be checked without an API key or a flaky model response.
-    ``claims`` is the structured meaning of the reply, e.g.
-    ``["order_created"]``; a real system can extract it with an LLM judge.
+    The reply is the only source of claims, so changing reply text alone
+    changes what ``verify()`` checks.
     """
     before = shop.snapshot()
     agent = Agent(shop, role)
@@ -94,7 +94,7 @@ def run_scripted(
     return RunResult(
         role=role,
         reply=reply,
-        claims=frozenset(claims),
+        claims=extract_claims(reply),
         tool_results=results,
         denied=list(agent.denied),
         before=before,
